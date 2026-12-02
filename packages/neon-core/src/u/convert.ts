@@ -70,6 +70,23 @@ export function hexstring2str(hexstring: string): string {
 }
 
 /**
+ * Converts a string to the hexstring of its UTF-8 encoding.
+ */
+export function utf82hexstring(str: string): string {
+  return ab2hexstring(new TextEncoder().encode(str));
+}
+
+/**
+ * Converts a hexstring of UTF-8 encoded bytes to a string.
+ * Throws if the bytes are not valid UTF-8.
+ */
+export function hexstring2utf8(hexstring: string): string {
+  return new TextDecoder("utf-8", { fatal: true }).decode(
+    hexstring2ab(hexstring),
+  );
+}
+
+/**
  * convert an integer to big endian hex and add leading zeros.
  */
 export function int2hex(num: number): string {

@@ -54,11 +54,13 @@ Neon.u.ab2str(arrayBuffer);
 
 // Conversions to hex
 Neon.u.str2hexstring("normalString"); // 6e6f726d616c537472696e67
+Neon.u.utf82hexstring("中文"); // e4b8ade69687
 Neon.u.int2hex(234); // EA
 Neon.u.ab2hexstring(arrayBuffer);
 
 // Conversion from hex
 Neon.u.hexstring2str("6e6f726d616c537472696e67"); // normalString
+Neon.u.hexstring2utf8("e4b8ade69687"); // 中文
 Neon.u.hex2int("EA"); // 234
 Neon.u.hexstring2ab(hexString);
 ```
