@@ -24,6 +24,26 @@ describe.each([
 });
 
 describe.each([
+  ["", ""],
+  ["neo", "6e656f"],
+  ["é", "c3a9"],
+  ["中文", "e4b8ade69687"],
+  ["😀", "f09f9880"],
+])("(%s)UTF8 <-> HEX(%s)", (str: string, hex: string) => {
+  test("UTF8 -> HEX", () => {
+    expect(convert.utf82hexstring(str)).toBe(hex);
+  });
+
+  test("HEX -> UTF8", () => {
+    expect(convert.hexstring2utf8(hex)).toBe(str);
+  });
+});
+
+test("hexstring2utf8: throw if input is not valid UTF-8", () => {
+  expect(() => convert.hexstring2utf8("ff")).toThrow();
+});
+
+describe.each([
   [[], ""],
   [[84, 101, 115, 116], "Test"],
   [Uint8Array.from([84, 101, 115, 116]), "Test"],
