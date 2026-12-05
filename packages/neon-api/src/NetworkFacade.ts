@@ -1,5 +1,5 @@
 import { rpc, sc, tx, u, wallet } from "@cityofzion/neon-core";
-import { getTokenInfos } from "./api";
+import { getTokenInfos, smartCalculateNetworkFee } from "./api";
 import { Candidate, getCandidates } from "./api/getCandidates";
 import {
   TransactionBuilder,
@@ -20,6 +20,11 @@ export interface Nep17TransferIntent {
 
   decimalAmt?: number | string;
   contractHash: string;
+}
+
+export interface FeeEstimate {
+  systemFee: u.BigInteger;
+  networkFee: u.BigInteger;
 }
 
 export interface signingConfig {
@@ -62,6 +67,25 @@ export class NetworkFacade {
     intents: Nep17TransferIntent[],
     config: signingConfig,
   ): Promise<string> {
+    const txn = await this.buildTransferTransaction(intents);
+
+    const validateResult = await this.validate(txn);
+
+    if (!validateResult.valid) {
+      throw new Error("Unable to validate transaction");
+    }
+
+    const signedTxn = await this.sign(txn, config);
+    const sendResult = await this.getRpcNode().sendRawTransaction(signedTxn);
+    return sendResult;
+  }
+
+  /**
+   * Builds the transaction for a list of token transfers without signing or sending it.
+   */
+  private async buildTransferTransaction(
+    intents: Nep17TransferIntent[],
+  ): Promise<tx.Transaction> {
     const client = this.getRpcNode();
     const txBuilder = new TransactionBuilder();
     for (const intent of intents) {
@@ -89,17 +113,36 @@ export class NetworkFacade {
       }
     }
 
-    const txn = txBuilder.build();
+    return txBuilder.build();
+  }
 
-    const validateResult = await this.validate(txn);
-
-    if (!validateResult.valid) {
-      throw new Error("Unable to validate transaction");
+  /**
+   * Estimates the system fee and network fee for a transaction. The transaction is not modified.
+   * The script, signers and witnesses must be populated. Fake signatures are used for the witnesses.
+   * @param txn - Transaction to estimate fees for
+   */
+  public async estimateFees(txn: tx.Transaction): Promise<FeeEstimate> {
+    const client = this.getRpcNode();
+    const invokeResult = await client.invokeScript(txn.script, txn.signers);
+    if (invokeResult.state !== "HALT") {
+      throw new Error(
+        `Unable to estimate system fee: script execution reported ${invokeResult.state}.`,
+      );
     }
+    const systemFee = u.BigInteger.fromDecimal(invokeResult.gasconsumed, 0);
+    const networkFee = await smartCalculateNetworkFee(txn, client);
+    return { systemFee, networkFee };
+  }
 
-    const signedTxn = await this.sign(txn, config);
-    const sendResult = await this.getRpcNode().sendRawTransaction(signedTxn);
-    return sendResult;
+  /**
+   * Estimates the fees of token transfers. Takes the same intents as transferToken.
+   * @param intents - Token transfers
+   */
+  public async estimateTransferFee(
+    intents: Nep17TransferIntent[],
+  ): Promise<FeeEstimate> {
+    const txn = await this.buildTransferTransaction(intents);
+    return this.estimateFees(txn);
   }
 
   /**

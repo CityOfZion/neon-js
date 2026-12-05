@@ -1,4 +1,4 @@
-import { tx, sc, u, wallet } from "@cityofzion/neon-core";
+import { tx, sc, u, wallet, rpc } from "@cityofzion/neon-core";
 import RPCClient from "@cityofzion/neon-core/lib/rpc/RPCClient";
 
 /**
@@ -71,7 +71,7 @@ function generateFakeInvocationScript(): sc.OpToken {
 
 export async function smartCalculateNetworkFee(
   txn: tx.Transaction,
-  client: RPCClient,
+  client: RPCClient | rpc.NeoServerRpcClient,
 ): Promise<u.BigInteger> {
   const txClone = new tx.Transaction(txn);
 
