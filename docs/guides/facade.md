@@ -75,3 +75,17 @@ facadePromise
   .then((txid) => console.log(txid))
   .catch((err) => console.log(err));
 ```
+
+# Estimate fees
+
+To see the fees before sending, use `estimateTransferFee` with the same intents.
+It returns the system fee and network fee as `BigInteger` values in the smallest
+unit of GAS. Nothing is signed or sent.
+
+```js
+facadePromise
+  .then((facade) => facade.estimateTransferFee([intent]))
+  .then(({ systemFee, networkFee }) =>
+    console.log(systemFee.toString(), networkFee.toString())
+  );
+```
