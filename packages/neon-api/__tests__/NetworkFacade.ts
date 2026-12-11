@@ -1,4 +1,4 @@
-import { CONST, rpc, tx, u, wallet } from "@cityofzion/neon-core";
+import { CONST, rpc, wallet } from "@cityofzion/neon-core";
 import { NetworkFacade } from "../src/NetworkFacade";
 
 const account = new wallet.Account(
@@ -7,10 +7,6 @@ const account = new wallet.Account(
 const recipient = new wallet.Account(
   "L1QqQJnpBwbsPGAuutuzPTac8piqvbR1HRjrY5qHup48TBCBFe4g",
 );
-
-const verificationScript = u.HexString.fromBase64(
-  account.contract.script,
-).toString();
 
 function makeFacade(overrides: Record<string, jest.Mock> = {}): {
   client: rpc.NeoServerRpcClient;
@@ -92,39 +88,22 @@ describe("NetworkFacade fee estimation", () => {
     ).rejects.toThrow("no amount specified!");
   });
 
-  test("estimateFees does not modify the transaction", async () => {
-    const { facade } = makeFacade();
-    const f = await facade;
-    const txn = new tx.Transaction({
-      script: "0c0101",
-      signers: [{ account: account.scriptHash, scopes: "CalledByEntry" }],
-      witnesses: [
-        {
-          invocationScript: "",
-          verificationScript: verificationScript,
-        },
-      ],
-    });
-    const before = txn.serialize(true);
-    const result = await f.estimateFees(txn);
-    expect(result.systemFee).toEqual(u.BigInteger.fromNumber(2028078));
-    expect(txn.serialize(true)).toBe(before);
-  });
-
-  test("estimateFees throws when the script faults", async () => {
+  test("estimateTransferFee throws when the script faults", async () => {
     const { facade } = makeFacade({
       invokeScript: jest
         .fn()
         .mockResolvedValue({ state: "FAULT", gasconsumed: "0" }),
     });
     const f = await facade;
-    const txn = new tx.Transaction({
-      script: "0c0101",
-      signers: [{ account: account.scriptHash, scopes: "CalledByEntry" }],
-      witnesses: [
-        { invocationScript: "", verificationScript: verificationScript },
-      ],
-    });
-    await expect(f.estimateFees(txn)).rejects.toThrow(/FAULT/);
+    await expect(
+      f.estimateTransferFee([
+        {
+          from: account,
+          to: recipient.address,
+          contractHash: CONST.NATIVE_CONTRACT_HASH.GasToken,
+          integerAmt: 100,
+        },
+      ]),
+    ).rejects.toThrow(/FAULT/);
   });
 });

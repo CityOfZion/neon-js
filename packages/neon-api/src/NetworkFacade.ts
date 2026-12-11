@@ -117,11 +117,10 @@ export class NetworkFacade {
   }
 
   /**
-   * Estimates the system fee and network fee for a transaction. The transaction is not modified.
-   * The script, signers and witnesses must be populated. Fake signatures are used for the witnesses.
-   * @param txn - Transaction to estimate fees for
+   * Estimates the system fee and network fee for a built transaction. The transaction is not modified.
+   * Fake signatures are used for the witnesses.
    */
-  public async estimateFees(txn: tx.Transaction): Promise<FeeEstimate> {
+  private async estimateFees(txn: tx.Transaction): Promise<FeeEstimate> {
     const client = this.getRpcNode();
     const invokeResult = await client.invokeScript(txn.script, txn.signers);
     if (invokeResult.state !== "HALT") {
